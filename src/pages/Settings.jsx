@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import ThemeToggleButton from '../components/ThemeToggle';
 
 export const Settings = () => {
-  const { user, logout, updateUser } = useAuth();
+  const { user, logout, updateUser, changePassword } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('profile');
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -15,6 +15,9 @@ export const Settings = () => {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordLoading, setPasswordLoading] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
 
   const maleSeeds = ['Felix', 'Jack', 'Oliver', 'James', 'William', 'Leo', 'Lucas', 'Mason', 'Ethan', 'Alexander'];
@@ -54,6 +57,30 @@ export const Settings = () => {
     }
   };
 
+  const handlePasswordChange = async (e) => {
+    e.preventDefault();
+    setPasswordError('');
+    if (!currentPassword) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (!newPassword || newPassword.length < 6) {
+      setPasswordError('New password must be at least 6 characters long.');
+      return;
+    }
+
+    setPasswordLoading(true);
+    const success = await changePassword({ currentPassword, newPassword });
+    setPasswordLoading(false);
+
+    if (success) {
+      setPasswordSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setTimeout(() => setPasswordSuccess(false), 2500);
+    }
+  };
+
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
     { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -74,7 +101,7 @@ export const Settings = () => {
           >
             <h2 className={styles.sectionTitle}>Profile Info</h2>
             <p className={styles.sectionDesc}>Update your photo and personal details here.</p>
-            
+
             <form onSubmit={handleSave}>
               <div className={styles.avatarUpload}>
                 <div className={styles.avatarCircle}>
@@ -94,7 +121,7 @@ export const Settings = () => {
                     className="overflow-hidden"
                   >
                     <div className="bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-white/10 rounded-xl p-4 shadow-sm relative">
-                      <button 
+                      <button
                         type="button"
                         onClick={() => setShowAvatarPicker(false)}
                         className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
@@ -104,7 +131,7 @@ export const Settings = () => {
                       <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Choose an Avatar</h4>
                       <div className="grid grid-cols-5 sm:grid-cols-10 gap-3">
                         {predefinedAvatars.map((url, index) => (
-                          <div 
+                          <div
                             key={index}
                             onClick={() => {
                               updateUser({ avatar: url });
@@ -123,22 +150,22 @@ export const Settings = () => {
 
               <div className={styles.formGroup}>
                 <label className={styles.label}>Full Name</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className={styles.input} 
+                  className={styles.input}
                   placeholder="Your full name"
                 />
               </div>
 
               <div className={styles.formGroup}>
                 <label className={styles.label}>Email Address</label>
-                <input 
-                  type="email" 
+                <input
+                  type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={styles.input} 
+                  className={styles.input}
                   placeholder="your.email@example.com"
                 />
               </div>
@@ -161,7 +188,7 @@ export const Settings = () => {
           >
             <h2 className={styles.sectionTitle}>Appearance</h2>
             <p className={styles.sectionDesc}>Customize how WhiteFlow looks on your device.</p>
-            
+
             <div className={styles.settingItem}>
               <div className={styles.settingInfo}>
                 <h4>Theme Mode</h4>
@@ -185,15 +212,15 @@ export const Settings = () => {
           >
             <h2 className={styles.sectionTitle}>Notifications</h2>
             <p className={styles.sectionDesc}>We'll let you know when important things happen.</p>
-            
+
             <div className={styles.settingItem}>
               <div className={styles.settingInfo}>
                 <h4>Email Notifications</h4>
                 <p>Receive daily summaries and invite alerts.</p>
               </div>
-              <div 
-                className={`${styles.toggleSwitch} ${notifications.email ? styles.active : ''}`} 
-                onClick={() => setNotifications({...notifications, email: !notifications.email})}
+              <div
+                className={`${styles.toggleSwitch} ${notifications.email ? styles.active : ''}`}
+                onClick={() => setNotifications({ ...notifications, email: !notifications.email })}
               >
                 <div className={styles.toggleKnob}></div>
               </div>
@@ -204,22 +231,22 @@ export const Settings = () => {
                 <h4>Push Notifications</h4>
                 <p>Get instant alerts when someone joins your board.</p>
               </div>
-              <div 
-                className={`${styles.toggleSwitch} ${notifications.push ? styles.active : ''}`} 
-                onClick={() => setNotifications({...notifications, push: !notifications.push})}
+              <div
+                className={`${styles.toggleSwitch} ${notifications.push ? styles.active : ''}`}
+                onClick={() => setNotifications({ ...notifications, push: !notifications.push })}
               >
                 <div className={styles.toggleKnob}></div>
               </div>
             </div>
-            
+
             <div className={styles.settingItem}>
               <div className={styles.settingInfo}>
                 <h4>Marketing Emails</h4>
                 <p>Receive tips, news, and product updates.</p>
               </div>
-              <div 
-                className={`${styles.toggleSwitch} ${notifications.marketing ? styles.active : ''}`} 
-                onClick={() => setNotifications({...notifications, marketing: !notifications.marketing})}
+              <div
+                className={`${styles.toggleSwitch} ${notifications.marketing ? styles.active : ''}`}
+                onClick={() => setNotifications({ ...notifications, marketing: !notifications.marketing })}
               >
                 <div className={styles.toggleKnob}></div>
               </div>
@@ -238,51 +265,68 @@ export const Settings = () => {
           >
             <h2 className={styles.sectionTitle}>Security</h2>
             <p className={styles.sectionDesc}>Manage your password and active sessions.</p>
-            
-            <div className={styles.formGroup}>
-              <label className={styles.label}>Current Password</label>
-              <div className="relative">
-                <input 
-                  type={showCurrentPassword ? "text" : "password"} 
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder={showCurrentPassword ? "Enter current password" : "••••••••"} 
-                  className={styles.input} 
-                />
-                <button 
-                  type="button" 
-                  onClick={() => setShowCurrentPassword(!showCurrentPassword)} 
-                  className="absolute right-12 top-1/2 -translate-y-1/2 z-10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-                >
-                  {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+
+            <form onSubmit={handlePasswordChange}>
+              {passwordError && (
+                <div className="mb-4 p-3 text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg">
+                  {passwordError}
+                </div>
+              )}
+
+              <div className={styles.formGroup}>
+                <label className={styles.label}>Current Password</label>
+                <div className="relative">
+                  <input
+                    type={showCurrentPassword ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder={showCurrentPassword ? "Enter current password" : "••••••••"}
+                    className={styles.input}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute right-12 top-1/2 -translate-y-1/2 z-10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                  >
+                    {showCurrentPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
-            </div>
-            
-            <div className={styles.formGroup}>
-              <label className={styles.label}>New Password</label>
-              <div className="relative">
-                <input 
-                  type={showNewPassword ? "text" : "password"} 
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder={showNewPassword ? "Enter new password" : "••••••••"} 
-                  className={styles.input} 
-                />
-                <button 
-                  type="button" 
-                  onClick={() => setShowNewPassword(!showNewPassword)} 
-                  className="absolute right-12 top-1/2 -translate-y-1/2 z-10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
-                >
-                  {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+
+              <div className={styles.formGroup}>
+                <label className={styles.label}>New Password</label>
+                <div className="relative">
+                  <input
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder={showNewPassword ? "Enter new password" : "••••••••"}
+                    className={styles.input}
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-12 top-1/2 -translate-y-1/2 z-10 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+                  >
+                    {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
-            </div>
-            
-            <button className={styles.btnSecondary} style={{ marginBottom: '3rem' }}>Update Password</button>
+
+              <button
+                type="submit"
+                disabled={passwordLoading}
+                className={styles.btnSecondary}
+                style={{ marginBottom: '3rem' }}
+              >
+                {passwordLoading ? 'Updating...' : passwordSuccess ? <span className="flex items-center gap-2"><Check size={18} /> Updated!</span> : 'Update Password'}
+              </button>
+            </form>
           </motion.div>
         );
-      
+
       default:
         return null;
     }

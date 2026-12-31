@@ -12,7 +12,7 @@ export const Board = () => {
   return (
     <div className="flex-1 w-full h-screen relative flex flex-col">
       {location.state?.showLoader && <PageLoader />}
-      <Whiteboard persistenceKey={projectId} projectName={projectName} />
+      <Whiteboard persistenceKey={projectId} projectName={projectName} isDemo={false} />
     </div>
   );
 };

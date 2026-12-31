@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Tldraw, exportAs, createShapeId, DefaultColorStyle, DefaultMainMenu, DefaultMainMenuContent, TldrawUiMenuItem, TldrawUiMenuGroup, DefaultGrid, useValue } from 'tldraw';
 import '@tldraw/tldraw/tldraw.css';
-import { ChevronLeft, Download, Eraser, Trash2, PenTool, MousePointerSquareDashed, Save, Check, Copy, Wand2, Users, Crown, Grip, Grid, Ban } from 'lucide-react';
+import { ChevronLeft, Download, Eraser, Trash2, PenTool, MousePointerSquareDashed, Save, Check, Copy, Wand2, Users, Crown, Grip, Grid, Ban, HelpCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { CustomStyleToolbar } from './CustomStyleToolbar';
 import { CustomTextToolbar } from './CustomTextToolbar';
 import { PenSizePopup } from './PenSizePopup';
+import { EraserPopup } from './EraserPopup';
 import { ShareModal } from './ShareModal';
 import { useAuth } from '../context/AuthContext';
 import { jsPDF } from 'jspdf';
+import { useWhiteboardTour } from './useWhiteboardTour';
 
 const customTranslations = {
   en: {
@@ -66,8 +68,12 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
       console.warn("Could not save theme to localStorage", e);
     }
   }, [theme, persistenceKey]);
+
   const [editor, setEditor] = useState(null);
   const [locale, setLocale] = useState('en');
+
+  // Initialize the tour
+  useWhiteboardTour(editor, isDemo, persistenceKey);
 
   useEffect(() => {
     if (!editor) return;
@@ -110,7 +116,7 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
     return customTranslations['en'][key];
   };
 
-  const [isEraserMenuOpen, setIsEraserMenuOpen] = useState(false);
+  const [activePopup, setActivePopup] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -380,7 +386,7 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
       }
     });
     
-    editor.updateInstanceState({ isGridMode: true });
+    editor.updateInstanceState({ isGridMode: true, isToolLocked: true });
     if (isThumbnail) {
       setTimeout(() => {
         try {
@@ -501,24 +507,7 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
     }
   };
 
-  const setManualEraser = () => {
-    if (!editor) return;
-    editor.setCurrentTool('eraser');
-    setIsEraserMenuOpen(false);
-  };
 
-  const setObjectEraser = () => {
-    if (!editor) return;
-    editor.setCurrentTool('eraser');
-    setIsEraserMenuOpen(false);
-  };
-
-  const clearBoard = () => {
-    if (!editor) return;
-    const shapeIds = Array.from(editor.getCurrentPageShapeIds());
-    editor.deleteShapes(shapeIds);
-    setIsEraserMenuOpen(false);
-  };
 
 
 
@@ -655,57 +644,106 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
       {!(isThumbnail || isDemoEnded) && (
         <>
           {/* Pattern Selector */}
-          <div className="absolute bottom-[280px] left-4 bg-white/90 dark:bg-black/90 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 flex flex-col gap-3 z-[40]">
+          <div id="tour-board-settings" className="absolute bottom-[280px] left-4 flex flex-col items-start z-[40]">
+            <AnimatePresence>
+              {activePopup === 'pattern' && (
+                <motion.div 
+                  initial={{ opacity: 0, x: -10, scale: 0.95 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -10, scale: 0.95 }}
+                  className="absolute left-full ml-4 bg-white/90 dark:bg-black/90 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 flex gap-3"
+                >
+                  <button 
+                    onClick={() => { setBgPattern('blank'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'blank' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
+                    title="Blank" 
+                  >
+                    <Ban size={18} />
+                  </button>
+                  <button 
+                    onClick={() => { setBgPattern('dots'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'dots' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
+                    title="Dots" 
+                  >
+                    <Grip size={18} />
+                  </button>
+                  <button 
+                    onClick={() => { setBgPattern('grid'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'grid' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
+                    title="Grid Lines" 
+                  >
+                    <Grid size={18} />
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
             <button 
-              onClick={() => setBgPattern('blank')} 
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'blank' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
-              title="Blank" 
+              onClick={() => setActivePopup(activePopup === 'pattern' ? null : 'pattern')}
+              className={`bg-white/90 dark:bg-black/90 backdrop-blur-md p-3.5 rounded-full shadow-lg border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors text-gray-700 dark:text-gray-300 ${activePopup === 'pattern' ? 'ring-2 ring-blue-500' : ''}`}
+              title="Board Pattern"
             >
-              <Ban size={18} />
-            </button>
-            <button 
-              onClick={() => setBgPattern('dots')} 
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'dots' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
-              title="Dots" 
-            >
-              <Grip size={18} />
-            </button>
-            <button 
-              onClick={() => setBgPattern('grid')} 
-              className={`w-8 h-8 rounded-full flex items-center justify-center ${bgPattern === 'grid' ? 'bg-blue-100 text-blue-600 scale-110 shadow-sm' : 'text-gray-500 hover:scale-105 hover:bg-gray-100'} transition-all`} 
-              title="Grid Lines" 
-            >
-              <Grid size={18} />
+              {bgPattern === 'blank' ? <Ban size={22} /> : bgPattern === 'dots' ? <Grip size={22} /> : <Grid size={22} />}
             </button>
           </div>
 
           {/* Theme Selector */}
-          <div className="absolute bottom-20 left-4 bg-white/90 dark:bg-black/90 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 flex flex-col gap-3 z-[40]">
+          <div id="tour-theme-settings" className="absolute bottom-20 left-4 flex flex-col items-start z-[40]">
+            <AnimatePresence>
+              {activePopup === 'theme' && (
+                <motion.div 
+                  initial={{ opacity: 0, x: -10, scale: 0.95 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: -10, scale: 0.95 }}
+                  className="absolute left-full ml-4 bg-white/90 dark:bg-black/90 backdrop-blur-md p-2 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 flex gap-3"
+                >
+                  <button 
+                    onClick={() => { setTheme('white'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full border-2 ${theme === 'white' ? 'border-blue-500 scale-110 shadow-sm' : 'border-gray-200 dark:border-gray-700 hover:scale-105'} bg-[#F8F9FA] transition-all`} 
+                    title="Whiteboard" 
+                  />
+                  <button 
+                    onClick={() => { setTheme('green'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full border-2 ${theme === 'green' ? 'border-blue-500 scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#06482D] transition-all`} 
+                    title="Greenboard" 
+                  />
+                  <button 
+                    onClick={() => { setTheme('black'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full border-2 ${theme === 'black' ? 'border-blue-500 scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#121212] transition-all`} 
+                    title="Blackboard" 
+                  />
+                  <button 
+                    onClick={() => { setTheme('pink'); setActivePopup(null); }} 
+                    className={`w-8 h-8 rounded-full border-2 ${theme === 'pink' ? 'border-white scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#DB2777] transition-all`} 
+                    title="Pinkboard" 
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
             <button 
-              onClick={() => setTheme('white')} 
-              className={`w-8 h-8 rounded-full border-2 ${theme === 'white' ? 'border-blue-500 scale-110 shadow-sm' : 'border-gray-200 dark:border-gray-700 hover:scale-105'} bg-[#F8F9FA] transition-all`} 
-              title="Whiteboard" 
-            />
-            <button 
-              onClick={() => setTheme('green')} 
-              className={`w-8 h-8 rounded-full border-2 ${theme === 'green' ? 'border-blue-500 scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#06482D] transition-all`} 
-              title="Greenboard" 
-            />
-            <button 
-              onClick={() => setTheme('black')} 
-              className={`w-8 h-8 rounded-full border-2 ${theme === 'black' ? 'border-blue-500 scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#121212] transition-all`} 
-              title="Blackboard" 
-            />
-            <button 
-              onClick={() => setTheme('pink')} 
-              className={`w-8 h-8 rounded-full border-2 ${theme === 'pink' ? 'border-white scale-110 shadow-sm' : 'border-transparent hover:scale-105'} bg-[#DB2777] transition-all`} 
-              title="Pinkboard" 
-            />
+              onClick={() => setActivePopup(activePopup === 'theme' ? null : 'theme')}
+              className={`bg-white/90 dark:bg-black/90 backdrop-blur-md p-3.5 rounded-full shadow-lg border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors text-gray-700 dark:text-gray-300 ${activePopup === 'theme' ? 'ring-2 ring-blue-500' : ''}`}
+              title="Board Theme"
+            >
+              <div 
+                className="w-[22px] h-[22px] rounded-full border border-gray-300 dark:border-gray-600 shadow-inner transition-colors" 
+                style={{ backgroundColor: theme === 'green' ? '#06482D' : theme === 'black' ? '#121212' : theme === 'pink' ? '#DB2777' : '#F8F9FA' }}
+              />
+            </button>
           </div>
 
           {/* Connected Users Display & Share Button */}
-          {connectedUsers.length > 0 && !isDemo && (
-            <div className="absolute top-4 right-4 z-[9999] flex items-center gap-2">
+          {!isDemo && (
+            <div id="tour-share-settings" className="absolute top-4 right-4 z-[9999] flex items-center gap-2">
+              <button
+                onClick={() => {
+                  if (window.startWhiteboardTour) window.startWhiteboardTour();
+                }}
+                className="bg-white/90 dark:bg-black/90 backdrop-blur-md px-3 py-2 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 text-gray-500 hover:text-blue-500 hover:bg-gray-50 transition-colors flex items-center justify-center"
+                title="Show Tutorial"
+              >
+                <HelpCircle size={16} />
+              </button>
+
               <button 
                 onClick={() => setIsShareModalOpen(true)}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-2xl shadow-lg flex items-center gap-2 transition-colors"
@@ -766,7 +804,7 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
 
           {/* Save Button (Bottom Right) */}
           {!isDemo && sessionStorage.getItem(`board_access_${persistenceKey}`) !== 'VIEW_ONLY' && (
-            <div className="absolute bottom-4 right-4 z-[9999] flex gap-3">
+            <div id="tour-save-button" className="absolute bottom-4 right-4 z-[9999] flex gap-3">
 
               
               <button 
@@ -788,39 +826,7 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
           )}
 
 
-          {/* Collapsible Eraser Menu (Right Side) */}
-          {sessionStorage.getItem(`board_access_${persistenceKey}`) !== 'VIEW_ONLY' && (
-            <div 
-              className="absolute top-1/2 -translate-y-1/2 right-0 flex items-center z-[9999] transition-transform duration-500 cubic-bezier(0.4, 0, 0.2, 1)" 
-              style={{ transform: isEraserMenuOpen ? 'translateX(-1rem)' : 'translateX(calc(100% - 3rem))' }}
-            >
-              <button 
-                onClick={() => setIsEraserMenuOpen(!isEraserMenuOpen)}
-                className="mr-3 bg-white/90 dark:bg-black/90 backdrop-blur-md p-3 rounded-full shadow-lg border border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors flex items-center justify-center text-gray-600 dark:text-gray-300 shrink-0 cursor-pointer"
-                title="Advanced Eraser Options"
-              >
-                {isEraserMenuOpen ? <ChevronLeft size={20} className="rotate-180" /> : <Eraser size={20} />}
-              </button>
-              
-              <div className="bg-white/90 dark:bg-black/90 backdrop-blur-md p-2.5 rounded-2xl shadow-lg border border-gray-200 dark:border-white/10 flex flex-col gap-2.5 w-36">
-                <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 self-center tracking-widest uppercase mb-1">Erase Mode</span>
-                
-                <button onClick={setManualEraser} className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-zinc-800/80 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-500 dark:hover:text-white rounded-xl transition-all shadow-sm w-full text-left">
-                  <PenTool size={14} /> Manual
-                </button>
-                
-                <button onClick={setObjectEraser} className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-zinc-800/80 hover:bg-blue-500 hover:text-white dark:hover:bg-blue-500 dark:hover:text-white rounded-xl transition-all shadow-sm w-full text-left">
-                  <MousePointerSquareDashed size={14} /> Object
-                </button>
-                
-                <div className="h-px w-full bg-gray-200 dark:bg-white/10 my-0.5"></div>
-                
-                <button onClick={clearBoard} className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white rounded-xl transition-all shadow-sm w-full text-left">
-                  <Trash2 size={14} /> Clear All
-                </button>
-              </div>
-            </div>
-          )}
+
           
           {/* Saved Toast Popup */}
           <AnimatePresence>
@@ -840,13 +846,16 @@ export const Whiteboard = ({ isThumbnail = false, isDemoEnded = false, isDemo = 
           {sessionStorage.getItem(`board_access_${persistenceKey}`) !== 'VIEW_ONLY' && (
             <>
               {/* Custom Style Toolbar */}
-              <CustomStyleToolbar editor={editor} />
+              <CustomStyleToolbar editor={editor} activePopup={activePopup} setActivePopup={setActivePopup} />
               
               {/* Custom Text Toolbar */}
-              <CustomTextToolbar editor={editor} />
+              <CustomTextToolbar editor={editor} activePopup={activePopup} setActivePopup={setActivePopup} />
 
               {/* Pen Size Popup for bottom toolbar */}
-              <PenSizePopup editor={editor} />
+              <PenSizePopup editor={editor} activePopup={activePopup} setActivePopup={setActivePopup} />
+
+              {/* Eraser Popup for bottom toolbar */}
+              <EraserPopup editor={editor} activePopup={activePopup} setActivePopup={setActivePopup} />
             </>
           )}
 

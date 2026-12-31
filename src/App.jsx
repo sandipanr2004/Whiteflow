@@ -73,6 +73,7 @@ function App() {
             <Route path="/policies" element={<PageTransition><Policies /></PageTransition>} />
             <Route path="/settings" element={<PageTransition><Settings /></PageTransition>} />
             <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
+            <Route path="/oauth2/redirect" element={<PageTransition><Home /></PageTransition>} />
             <Route path="/join/:token" element={<PageTransition><JoinSharedBoard /></PageTransition>} />
           </Routes>
         </AnimatePresence>

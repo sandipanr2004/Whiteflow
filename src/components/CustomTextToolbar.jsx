@@ -23,8 +23,8 @@ const SIZES = [
   { id: 'xl', label: 'XL' },
 ];
 
-export const CustomTextToolbar = ({ editor }) => {
-  const [activeMenu, setActiveMenu] = useState(null);
+export const CustomTextToolbar = ({ editor, activePopup, setActivePopup }) => {
+  const activeMenu = activePopup === 'text' ? 'text' : null;
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -41,7 +41,9 @@ export const CustomTextToolbar = ({ editor }) => {
       setIsVisible(isTextTool || hasTextSelected);
       
       if (!isTextTool && !hasTextSelected) {
-        setActiveMenu(null);
+        if (activePopup === 'text') {
+           setActivePopup(null);
+        }
       }
     };
 
@@ -49,31 +51,31 @@ export const CustomTextToolbar = ({ editor }) => {
     checkVisibility();
     
     return () => unsubscribe();
-  }, [editor]);
+  }, [editor, activePopup, setActivePopup]);
 
   const toggleMenu = (menu) => {
-    setActiveMenu(activeMenu === menu ? null : menu);
+    setActivePopup(activeMenu === menu ? null : menu);
   };
 
   const setFont = (fontId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultFontStyle, fontId);
     editor.setStyleForSelectedShapes(DefaultFontStyle, fontId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const setAlign = (alignId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultTextAlignStyle, alignId);
     editor.setStyleForSelectedShapes(DefaultTextAlignStyle, alignId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const setSize = (sizeId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultSizeStyle, sizeId);
     editor.setStyleForSelectedShapes(DefaultSizeStyle, sizeId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const menuVariants = {

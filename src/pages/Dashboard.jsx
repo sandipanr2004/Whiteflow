@@ -21,6 +21,7 @@ const DashboardCard = ({ children, className = '', delay = 0 }) => (
 export const Dashboard = () => {
   const { user } = useAuth();
   const [projects, setProjects] = useState([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [exportsList, setExportsList] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [showStarredOnly, setShowStarredOnly] = useState(false);
@@ -48,6 +49,8 @@ export const Dashboard = () => {
         }
       } catch (e) {
         console.error("Failed to fetch projects from backend", e);
+      } finally {
+        if (isMounted) setIsLoadingProjects(false);
       }
     };
     fetchProjects();
@@ -176,7 +179,27 @@ export const Dashboard = () => {
           {projects.length > 0 && <a href="#" className={styles.viewAll}>View all</a>}
         </div>
         
-        {projects.length === 0 ? (
+        {isLoadingProjects ? (
+          <div className={styles.projectsGrid}>
+            {[1, 2, 3].map((n) => (
+              <div key={n} className={`${styles.projectCard} border-transparent bg-white dark:bg-zinc-900`}>
+                {/* Skeleton Thumbnail */}
+                <div className={`${styles.thumbnailContainer} ${styles.skeletonWrapper}`}></div>
+                {/* Skeleton Details */}
+                <div className={styles.cardBody}>
+                  <div className={`h-6 rounded w-3/4 mb-3 ${styles.skeletonWrapper}`}></div>
+                  <div className={`h-4 rounded w-full mb-4 ${styles.skeletonWrapper}`}></div>
+                  <div className={styles.metaRow}>
+                    <div className="flex gap-2">
+                      <div className={`h-5 w-16 rounded-full ${styles.skeletonWrapper}`}></div>
+                      <div className={`h-5 w-16 rounded-full ${styles.skeletonWrapper}`}></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : projects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-zinc-900 rounded-3xl border border-black/5 dark:border-white/10 text-center">
             <h3 className="text-2xl font-bold font-display uppercase tracking-wider mb-2">Start your journey</h3>
             <p className="text-gray-500 dark:text-gray-400 mb-6 max-w-md">You haven't created any whiteboards yet. Start your first project to unlock the power of real-time collaboration!</p>

@@ -6,7 +6,7 @@ export const Terms = () => {
   return (
     <div className="relative overflow-hidden min-h-screen pt-32 pb-20 px-6 md:px-12 bg-background">
       <div className="absolute inset-0 z-0 opacity-40 pointer-events-none">
-         <CrowdCanvas src="/images/peeps/all-peeps.png" rows={15} cols={7} />
+        <CrowdCanvas src="/images/peeps/all-peeps.png" rows={15} cols={7} />
       </div>
       <div className="relative z-10 max-w-4xl mx-auto">
         <motion.div
@@ -48,7 +48,7 @@ export const Terms = () => {
               The Service and its original content (excluding Content provided by users), features and functionality are and will remain the exclusive property of Whiteflow and its licensors. The Service is protected by copyright, trademark, and other laws of both the United States and foreign countries.
             </p>
           </section>
-          
+
           <section>
             <h2 className="text-2xl font-bold font-display uppercase tracking-wider text-foreground mb-4">4. Termination</h2>
             <p className="leading-relaxed mb-4">

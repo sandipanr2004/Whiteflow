@@ -246,11 +246,17 @@ const CrowdCanvas = React.memo(({ src, rows = 15, cols = 7 }: CrowdCanvasProps) 
 
     const resize = () => {
       if (!canvas) return;
-      stage.width = canvas.clientWidth;
-      stage.height = canvas.clientHeight;
-      // MASSIVE OPTIMIZATION: Cap devicePixelRatio to 1.5. 
-      // Retina Macs (DPR 2 or 3) force the canvas to draw 4x-9x more pixels. 
-      // Capping this on a faded background canvas makes it exponentially faster.
+      const newStageWidth = canvas.clientWidth;
+      const newStageHeight = canvas.clientHeight;
+      
+      // If the change is minor (like a scrollbar appearing), do absolutely nothing.
+      // Modifying canvas.width resets the context and can cause massive distortions.
+      if (stage.width !== 0 && Math.abs(stage.width - newStageWidth) <= 50 && Math.abs(stage.height - newStageHeight) <= 50) {
+        return;
+      }
+
+      stage.width = newStageWidth;
+      stage.height = newStageHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = stage.width * dpr;
       canvas.height = stage.height * dpr;

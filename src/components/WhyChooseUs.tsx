@@ -26,7 +26,7 @@ const WhyChooseUs = () => {
           viewport={{ once: true }}
           className="flex flex-col items-center justify-center max-w-[540px] mx-auto text-center"
         >
-          <h2 
+          <h2
             className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl tracking-tighter mt-5 uppercase text-center relative inline-block"
             style={{ fontFamily: 'var(--font-anton)' }}
           >
@@ -51,8 +51,8 @@ const WhyChooseUs = () => {
           <p className="mt-5 opacity-75 mb-16">
             Discover what makes our platform the perfect choice for your team.
           </p>
-          
-          <motion.div 
+
+          <motion.div
             className="flex flex-col items-center justify-center gap-4 mt-8"
             animate={{ y: [0, 15, 0] }}
             transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}

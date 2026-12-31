@@ -1,0 +1,18 @@
+By default, your microservices (auth-backend, board-service, and collaboration-service) 
+are already configured to connect to a cloud-based Neon Serverless PostgreSQL database. 
+Therefore, you do not need to start a local database.
+
+Microservice 1: Auth Backend (Port 8081)
+./run-auth.sh
+
+Microservice 2: Board Service (Port 8080)
+cd board-service
+./mvnw spring-boot:run
+
+Microservice 3: Collaboration Service (Port 8082)
+cd collaboration-service
+./mvnw spring-boot:run
+
+Frontend (React + Vite)
+npm install
+npm run dev

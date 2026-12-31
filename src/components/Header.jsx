@@ -27,7 +27,7 @@ const Header = () => {
     e.preventDefault();
     const target = document.querySelector(targetId);
     if (!target) return;
-    
+
     const targetPosition = target.getBoundingClientRect().top + window.scrollY;
     const startPosition = window.scrollY;
     const distance = targetPosition - startPosition;
@@ -40,9 +40,9 @@ const Header = () => {
       if (!start) start = timestamp;
       const progress = timestamp - start;
       const percentage = Math.min(progress / duration, 1);
-      
+
       window.scrollTo(0, startPosition + distance * easeInOutQuart(percentage));
-      
+
       if (progress < duration) {
         window.requestAnimationFrame(step);
       }
@@ -58,7 +58,7 @@ const Header = () => {
   const pageName = location.pathname.substring(1).charAt(0).toUpperCase() + location.pathname.substring(2);
 
   return (
-    <header 
+    <header
       className={styles.header}
       style={{
         transform: shouldHideHeader ? 'translateY(-100%)' : 'translateY(0)',
@@ -68,7 +68,7 @@ const Header = () => {
       <Link to="/" className={styles.logo}>
         WhiteFlow<span className={styles.dot}>.</span>
       </Link>
-      
+
       <nav className={styles.nav}>
         {isHomePage ? (
           <>
@@ -86,7 +86,7 @@ const Header = () => {
           </>
         )}
       </nav>
-      
+
       <div className={styles.actions}>
         {isLoggedIn ? (
           <UserMenu />
@@ -94,10 +94,10 @@ const Header = () => {
           <Link to="/login" className={styles.loginLink} style={{ cursor: 'pointer', background: 'none', border: 'none', textDecoration: 'none' }}>Login</Link>
         )}
       </div>
-      
+
       {/* Pull-down tab for the Whiteboard */}
       {isBoardPage && (
-        <button 
+        <button
           onClick={() => setIsManuallyToggled(!isManuallyToggled)}
           className="absolute -bottom-10 left-1/2 -translate-x-1/2 h-10 px-6 bg-white/90 dark:bg-black/90 backdrop-blur-md rounded-b-xl shadow-md border border-t-0 border-gray-200 dark:border-white/10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer"
           title="Toggle Navigation Bar"
@@ -105,7 +105,7 @@ const Header = () => {
           <ChevronDown size={20} className={`transition-transform duration-300 ${!shouldHideHeader ? 'rotate-180' : ''}`} />
         </button>
       )}
-      
+
       {showDemoLoader && <PageLoader />}
       <DemoModal isOpen={isDemoOpen} onClose={() => setIsDemoOpen(false)} />
     </header>

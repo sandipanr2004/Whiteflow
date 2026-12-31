@@ -34,32 +34,32 @@ const FILLS = [
   { id: 'pattern', label: 'Pattern' }
 ];
 
-export const CustomStyleToolbar = ({ editor }) => {
-  const [activeMenu, setActiveMenu] = useState(null);
+export const CustomStyleToolbar = ({ editor, activePopup, setActivePopup }) => {
+  const activeMenu = ['colors', 'fill'].includes(activePopup) ? activePopup : null;
 
   const toggleMenu = (menu) => {
-    setActiveMenu(activeMenu === menu ? null : menu);
+    setActivePopup(activeMenu === menu ? null : menu);
   };
 
   const setColor = (colorId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultColorStyle, colorId);
     editor.setStyleForSelectedShapes(DefaultColorStyle, colorId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const setSize = (sizeId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultSizeStyle, sizeId);
     editor.setStyleForSelectedShapes(DefaultSizeStyle, sizeId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const setFill = (fillId) => {
     if (!editor) return;
     editor.setStyleForNextShapes(DefaultFillStyle, fillId);
     editor.setStyleForSelectedShapes(DefaultFillStyle, fillId);
-    setActiveMenu(null);
+    setActivePopup(null);
   };
 
   const menuVariants = {

@@ -4,11 +4,23 @@ import React, { useState, useEffect } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { Turnstile } from '@marsidev/react-turnstile';
 
-export default function AuthSwitch({ onSuccess }) {
+export default function AuthSwitch({ onSuccess }: { onSuccess?: () => void }) {
   const [isSignUp, setIsSignUp] = useState(false);
   const [loginToken, setLoginToken] = useState("");
   const [signupToken, setSignupToken] = useState("");
-  const { login, signup } = useAuth();
+  const [otpInput, setOtpInput] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [resendTimer, setResendTimer] = useState(0);
+
+  const { login, signup, verifyOtp, resendOtp, otpState, setOtpState, authClient } = useAuth();
+
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const interval = setInterval(() => {
+      setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [resendTimer]);
 
   useEffect(() => {
     const container = document.querySelector(".container-auth");
@@ -411,82 +423,192 @@ export default function AuthSwitch({ onSuccess }) {
       <div className="container-auth">
         <div className="forms-container">
           <div className="signin-signup">
-            {/* Sign In Form */}
-            <form 
-              className="sign-in-form" 
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const username = e.target.querySelector('input[type="text"]').value;
-                const password = e.target.querySelector('input[type="password"]').value;
-                if (!username || !password) return;
-                if (!loginToken) {
-                  alert("Please complete the security check.");
-                  return;
-                }
-                const success = await login(username, password, loginToken);
-                if (success && onSuccess) onSuccess();
-              }}
-            >
-              <h2 className="title">Sign in</h2>
-              <div className="input-field">
-                <i>👤</i>
-                <input type="text" placeholder="Username" />
-              </div>
-              <div className="input-field">
-                <i>🔒</i>
-                <input type="password" placeholder="Password" />
-              </div>
-              <div style={{ margin: "10px 0" }}>
-                <Turnstile siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || "0x4AAAAAADzpy6a_GsD8Nb4k"} onSuccess={setLoginToken} />
-              </div>
-              <input type="submit" value="Login" className="btn solid" disabled={!loginToken} />
-              <p className="social-text">Or sign in with social platforms</p>
-              {/* Social Icons */}
-              <div className="social-media">
-                <SocialIcons />
-              </div>
-            </form>
+            {/* OTP Verification Form */}
+            {otpState ? (
+              <form
+                className="sign-in-form"
+                style={{ zIndex: 10, opacity: 1, pointerEvents: 'all' }}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!otpInput || otpInput.trim().length === 0) {
+                    alert("Please enter the verification code sent to your email.");
+                    return;
+                  }
+                  setIsVerifying(true);
+                  const success = await verifyOtp(otpState.email, otpInput.trim(), otpState.password);
+                  setIsVerifying(false);
+                  if (success) {
+                    setOtpInput("");
+                    if (onSuccess) onSuccess();
+                  }
+                }}
+              >
+                <h2 className="title" style={{ fontSize: '1.9rem', marginBottom: '6px' }}>Verification</h2>
+                <p style={{ fontSize: '0.82rem', color: '#666', textAlign: 'center', marginBottom: '14px', maxWidth: '320px', lineHeight: '1.4' }}>
+                  We sent a 6-digit verification code to<br />
+                  <strong style={{ color: '#171e19' }}>{otpState.email}</strong>
+                </p>
 
-            {/* Sign Up Form */}
-            <form 
-              className="sign-up-form" 
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const username = e.target.querySelector('input[type="text"]').value;
-                const email = e.target.querySelector('input[type="email"]').value;
-                const password = e.target.querySelector('input[type="password"]').value;
-                if (!username || !email || !password) return;
-                if (!signupToken) {
-                  alert("Please complete the security check.");
-                  return;
-                }
-                const success = await signup(username, email, password, signupToken);
-                if (success && onSuccess) onSuccess();
-              }}
-            >
-              <h2 className="title">Sign up</h2>
-              <div className="input-field">
-                <i>👤</i>
-                <input type="text" placeholder="Username" />
-              </div>
-              <div className="input-field">
-                <i>📧</i>
-                <input type="email" placeholder="Email" />
-              </div>
-              <div className="input-field">
-                <i>🔒</i>
-                <input type="password" placeholder="Password" />
-              </div>
-              <div style={{ margin: "10px 0" }}>
-                <Turnstile siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || "0x4AAAAAADzpy6a_GsD8Nb4k"} onSuccess={setSignupToken} />
-              </div>
-              <input type="submit" value="Sign up" className="btn" disabled={!signupToken} />
-              <p className="social-text">Or sign up with social platforms</p>
-              {/* Social Icons */}
-              <div className="social-media">
-                <SocialIcons />
-              </div>
-            </form>
+                <div className="input-field" style={{ margin: '8px 0' }}>
+                  <i>🔢</i>
+                  <input
+                    type="text"
+                    placeholder="Enter 6-digit code"
+                    value={otpInput}
+                    onChange={(e) => setOtpInput(e.target.value)}
+                    maxLength={8}
+                    autoFocus
+                    style={{ letterSpacing: '3px', fontWeight: 'bold', fontSize: '1.1rem' }}
+                  />
+                </div>
+
+                <input
+                  type="submit"
+                  value={isVerifying ? "Verifying..." : "Verify & Continue"}
+                  className="btn solid"
+                  disabled={isVerifying || !otpInput.trim()}
+                  style={{ width: '180px', marginTop: '12px' }}
+                />
+
+                <div style={{ marginTop: '14px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    disabled={resendTimer > 0}
+                    onClick={async () => {
+                      const sent = await resendOtp(otpState.email);
+                      if (sent) setResendTimer(30);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: resendTimer > 0 ? '#999' : '#171e19',
+                      cursor: resendTimer > 0 ? 'not-allowed' : 'pointer',
+                      fontSize: '0.85rem',
+                      fontWeight: 600,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    {resendTimer > 0 ? `Resend code in ${resendTimer}s` : "Didn't receive a code? Resend"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpState(null);
+                      setOtpInput("");
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#888',
+                      cursor: 'pointer',
+                      fontSize: '0.8rem',
+                    }}
+                  >
+                    ← Back to Sign in
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                {/* Sign In Form */}
+                <form 
+                  className="sign-in-form" 
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const identifier = (form.querySelector('input[type="text"]') as HTMLInputElement)?.value;
+                    const password = (form.querySelector('input[type="password"]') as HTMLInputElement)?.value;
+                    if (!identifier || !password) return;
+                    if (!loginToken) {
+                      alert("Please complete the security check.");
+                      return;
+                    }
+                    const result = await login(identifier, password, loginToken);
+                    if (result && typeof result === 'object' && result.requiresOtp) {
+                      setResendTimer(30);
+                    } else if (result === true || (result && result.success)) {
+                      if (onSuccess) onSuccess();
+                    }
+                  }}
+                >
+                  <h2 className="title">Sign in</h2>
+                  <div className="input-field">
+                    <i>👤</i>
+                    <input type="text" placeholder="Email or Username" required />
+                  </div>
+                  <div className="input-field">
+                    <i>🔒</i>
+                    <input type="password" placeholder="Password" required />
+                  </div>
+                  <div style={{ margin: "10px 0", minHeight: "65px", display: "flex", justifyContent: "center" }}>
+                    {!isSignUp && (
+                      <Turnstile 
+                        siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"} 
+                        onSuccess={setLoginToken} 
+                      />
+                    )}
+                  </div>
+                  <input type="submit" value="Login" className="btn solid" disabled={!isSignUp ? !loginToken : false} />
+                  <p className="social-text">Or sign in with social platforms</p>
+                  {/* Social Icons */}
+                  <div className="social-media">
+                    <SocialIcons authClient={authClient} />
+                  </div>
+                </form>
+
+                {/* Sign Up Form */}
+                <form 
+                  className="sign-up-form" 
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const form = e.currentTarget;
+                    const username = (form.querySelector('input[type="text"]') as HTMLInputElement)?.value;
+                    const email = (form.querySelector('input[type="email"]') as HTMLInputElement)?.value;
+                    const password = (form.querySelector('input[type="password"]') as HTMLInputElement)?.value;
+                    if (!username || !email || !password) return;
+                    if (!signupToken) {
+                      alert("Please complete the security check.");
+                      return;
+                    }
+                    const result = await signup(username, email, password, signupToken);
+                    if (result && typeof result === 'object' && result.requiresOtp) {
+                      setResendTimer(30);
+                    } else if (result === true || (result && result.success)) {
+                      if (onSuccess) onSuccess();
+                    }
+                  }}
+                >
+                  <h2 className="title">Sign up</h2>
+                  <div className="input-field">
+                    <i>👤</i>
+                    <input type="text" placeholder="Username" required />
+                  </div>
+                  <div className="input-field">
+                    <i>📧</i>
+                    <input type="email" placeholder="Email" required />
+                  </div>
+                  <div className="input-field">
+                    <i>🔒</i>
+                    <input type="password" placeholder="Password" required />
+                  </div>
+                  <div style={{ margin: "10px 0", minHeight: "65px", display: "flex", justifyContent: "center" }}>
+                    {isSignUp && (
+                      <Turnstile 
+                        siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || "1x00000000000000000000AA"} 
+                        onSuccess={setSignupToken} 
+                      />
+                    )}
+                  </div>
+                  <input type="submit" value="Sign up" className="btn" disabled={isSignUp ? !signupToken : false} />
+                  <p className="social-text">Or sign up with social platforms</p>
+                  {/* Social Icons */}
+                  <div className="social-media">
+                    <SocialIcons authClient={authClient} />
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         </div>
 
@@ -517,10 +639,49 @@ export default function AuthSwitch({ onSuccess }) {
 }
 
 // ✅ Separated for cleaner JSX
-function SocialIcons() {
+function SocialIcons({ authClient }: { authClient?: any }) {
+  const handleGoogleClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (authClient?.signIn?.social) {
+      try {
+        await authClient.signIn.social({
+          provider: 'google',
+          callbackURL: window.location.origin,
+        });
+        return;
+      } catch (err) {
+        console.warn('Neon Google social sign-in failed, falling back:', err);
+      }
+    }
+    const fallbackUrl = import.meta.env.VITE_AUTH_URL || 'http://localhost:8081';
+    window.location.href = `${fallbackUrl}/oauth2/authorization/google`;
+  };
+
+  const handleGithubClick = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (authClient?.signIn?.social) {
+      try {
+        await authClient.signIn.social({
+          provider: 'github',
+          callbackURL: window.location.origin,
+        });
+        return;
+      } catch (err) {
+        console.warn('Neon GitHub social sign-in failed, falling back:', err);
+      }
+    }
+    const fallbackUrl = import.meta.env.VITE_AUTH_URL || 'http://localhost:8081';
+    window.location.href = `${fallbackUrl}/oauth2/authorization/github`;
+  };
+
   return (
     <>
-      <a href={`${import.meta.env.VITE_AUTH_URL || 'http://localhost:8081'}/oauth2/authorization/google`} className="social-icon">
+      <a 
+        href="#"
+        onClick={handleGoogleClick}
+        className="social-icon"
+        title="Sign in with Google"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
           <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
@@ -528,7 +689,12 @@ function SocialIcons() {
           <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
         </svg>
       </a>
-      <a href={`${import.meta.env.VITE_AUTH_URL || 'http://localhost:8081'}/oauth2/authorization/github`} className="social-icon">
+      <a 
+        href="#"
+        onClick={handleGithubClick}
+        className="social-icon"
+        title="Sign in with GitHub"
+      >
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
           <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
         </svg>

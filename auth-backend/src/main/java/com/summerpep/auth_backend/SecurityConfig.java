@@ -75,7 +75,7 @@ public class SecurityConfig {
         if (username == null) username = "oauth_user_" + System.currentTimeMillis();
         
         // Check if user exists
-        Optional<User> existingUser = userRepository.findByUsername(username);
+        Optional<User> existingUser = userRepository.findByUsernameIgnoreCase(username);
         if (existingUser.isEmpty()) {
             User newUser = new User();
             newUser.setUsername(username);

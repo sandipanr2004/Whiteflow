@@ -6,7 +6,7 @@ export const Policies = () => {
   return (
     <div className="relative overflow-hidden min-h-screen pt-32 pb-20 px-6 md:px-12 bg-background">
       <div className="absolute inset-0 z-0 opacity-40 pointer-events-none">
-         <CrowdCanvas src="/images/peeps/all-peeps.png" rows={15} cols={7} />
+        <CrowdCanvas src="/images/peeps/all-peeps.png" rows={15} cols={7} />
       </div>
       <div className="relative z-10 max-w-4xl mx-auto">
         <motion.div
@@ -48,7 +48,7 @@ export const Policies = () => {
               We work hard to protect Whiteflow and our users from unauthorized access to or unauthorized alteration, disclosure or destruction of information we hold. In particular, we encrypt many of our services using SSL.
             </p>
           </section>
-          
+
           <section>
             <h2 className="text-2xl font-bold font-display uppercase tracking-wider text-foreground mb-4">4. Sharing of Information</h2>
             <p className="leading-relaxed mb-4">

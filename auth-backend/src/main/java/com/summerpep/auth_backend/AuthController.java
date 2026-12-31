@@ -36,7 +36,7 @@ public class AuthController {
             return ResponseEntity.badRequest().body(Map.of("message", "Username and password are required"));
         }
 
-        if (userRepository.findByUsername(user.getUsername()).isPresent()) {
+        if (userRepository.findByUsernameIgnoreCase(user.getUsername()).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("message", "Username already exists"));
         }
@@ -61,7 +61,7 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of("message", "Security check failed. Please try again."));
         }
-        Optional<User> userOpt = userRepository.findByUsername(loginRequest.getUsername());
+        Optional<User> userOpt = userRepository.findByUsernameIgnoreCase(loginRequest.getUsername());
         
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -105,7 +105,7 @@ public class AuthController {
             @PathVariable String oldUsername,
             @RequestBody User updatedDetails) {
         
-        Optional<User> userOpt = userRepository.findByUsername(oldUsername);
+        Optional<User> userOpt = userRepository.findByUsernameIgnoreCase(oldUsername);
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "User not found"));
@@ -115,7 +115,7 @@ public class AuthController {
 
         // Check if the new username is already taken by someone else
         if (updatedDetails.getUsername() != null && !updatedDetails.getUsername().equals(oldUsername)) {
-            if (userRepository.findByUsername(updatedDetails.getUsername()).isPresent()) {
+            if (userRepository.findByUsernameIgnoreCase(updatedDetails.getUsername()).isPresent()) {
                 return ResponseEntity.status(HttpStatus.CONFLICT)
                         .body(Map.of("message", "Username already taken"));
             }
@@ -133,5 +133,38 @@ public class AuthController {
                 "username", user.getUsername(),
                 "email", user.getEmail() != null ? user.getEmail() : ""
         ));
+    }
+
+    @PutMapping("/change-password")
+    public ResponseEntity<?> changePassword(@RequestBody Map<String, String> request) {
+        String username = request.get("username");
+        String currentPassword = request.get("currentPassword");
+        String newPassword = request.get("newPassword");
+
+        if (username == null || currentPassword == null || newPassword == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Username, current password, and new password are required"));
+        }
+
+        if (newPassword.trim().length() < 6) {
+            return ResponseEntity.badRequest().body(Map.of("message", "New password must be at least 6 characters long"));
+        }
+
+        Optional<User> userOpt = userRepository.findByUsernameIgnoreCase(username);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("message", "User not found"));
+        }
+
+        User user = userOpt.get();
+
+        if (!user.getPassword().equals(currentPassword)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("message", "Current password is incorrect"));
+        }
+
+        user.setPassword(newPassword);
+        userRepository.save(user);
+
+        return ResponseEntity.ok(Map.of("message", "Password changed successfully"));
     }
 }

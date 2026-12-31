@@ -28,3 +28,4 @@ postgres-data/
 
 target/
 postgres-data/
+.neon

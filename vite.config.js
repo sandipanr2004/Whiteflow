@@ -12,9 +12,14 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/auth': 'http://localhost:8081',
+      '/api/collaborate': 'http://localhost:8082',
+      '/api/collaboration': 'http://localhost:8082',
+      '/api/rooms': 'http://localhost:8082',
+      '/api/share': 'http://localhost:8082',
+      '^/api/boards/[^/]+/share': 'http://localhost:8082',
       '/api': 'http://localhost:8080',
       '/ws-board': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8082',
         ws: true
       }
     },

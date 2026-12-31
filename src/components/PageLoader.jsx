@@ -229,7 +229,7 @@ export const PageLoader = () => {
       `}</style>
 
       <div className={`loader-wrapper flex flex-col items-center justify-center overflow-hidden ${isLoading ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
-        
+
         {/* Background Texture */}
         <div className="absolute inset-0 noise-bg pointer-events-none"></div>
 

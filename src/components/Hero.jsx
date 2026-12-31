@@ -10,7 +10,7 @@ const Hero = () => {
         <div className={styles.badgeDot}></div>
         Draw Together. Think Without Limits.
       </div>
-      
+
       <h1 className={styles.headline}>
         One Canvas.<br />
         <span className={styles.highlightWrapper}>
@@ -18,20 +18,20 @@ const Hero = () => {
           <span className={styles.highlight}></span>
         </span>
       </h1>
-      
+
       <p className={styles.subheadline}>
         Collaborate in real time, brainstorm ideas, and turn thoughts into visuals with WhiteFlow.
       </p>
-      
+
       <LayoutGroup id="hero-layout">
         <motion.div layout transition={{ type: "spring", damping: 25, stiffness: 120 }} style={{ marginTop: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1rem', fontSize: '4rem', fontWeight: 'bold', textTransform: 'uppercase', fontFamily: 'var(--font-anton)' }}>
-          <motion.div 
+          <motion.div
             layout="position"
             transition={{ type: "spring", damping: 25, stiffness: 120 }}
-            style={{ 
-              fontFamily: 'var(--font-script)', 
-              color: '#ff5800', 
-              textTransform: 'none', 
+            style={{
+              fontFamily: 'var(--font-script)',
+              color: '#ff5800',
+              textTransform: 'none',
               fontWeight: 'normal',
               fontSize: '1.2em',
               whiteSpace: 'nowrap',
